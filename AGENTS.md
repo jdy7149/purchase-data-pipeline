@@ -5,6 +5,10 @@
 Build a data engineering portfolio project for a Junior Data
 Engineer position at Korea Credit Data (KCD).
 
+Ingest independent synthetic ERP and SCM exports, validate and reconcile them,
+and build reporting tables. Simulate operational document creation only in
+the synthetic data generator.
+
 ## My Background
 
 - ERP developer specializing in procurement and SCM
@@ -44,11 +48,14 @@ Engineer position at Korea Credit Data (KCD).
 5. Data Validation and Error Isolation
 6. PostgreSQL Loading
 7. Idempotency and Reprocessing
-8. SQL Aggregation and Data Mart
-9. Testing
-10. Docker Compose
-11. GitHub Actions
-12. Documentation
+8. Data Reconciliation
+9. Incremental Loading
+10. SQL Aggregation and Data Mart
+11. Testing
+12. Logging, Monitoring and Recovery
+13. Docker Compose
+14. GitHub Actions
+15. Documentation
 
 ## Current Progress
 

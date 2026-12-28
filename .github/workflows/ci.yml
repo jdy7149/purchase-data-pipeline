@@ -1,0 +1,29 @@
+name: Pipeline checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure ephemeral credentials
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "PIPELINE_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - name: Build and test against PostgreSQL
+        run: |
+          docker compose --profile test config --quiet
+          docker compose --profile test build pipeline tests
+          docker compose up -d --wait db
+          docker compose run --rm tests
+      - name: Publish and replay the demo
+        run: |
+          docker compose run --rm pipeline
+          docker compose run --rm pipeline python -m purchase_pipeline.run --demo --incremental
+          docker compose exec -T db psql -U postgres -d purchase_pipeline -Atc \
+            "SELECT COUNT(*) FROM audit.pipeline_runs WHERE status='succeeded' AND (metrics->'load'->>'written')::int=0" | grep -x 1
+      - name: Clean up ephemeral database
+        if: always()
+        run: docker compose --profile test down -v

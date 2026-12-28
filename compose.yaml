@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:14-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: purchase_pipeline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PIPELINE_PASSWORD: ${PIPELINE_PASSWORD:?Set PIPELINE_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql:/bootstrap:ro
+      - ./docker/init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "purchase_pipeline"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pipeline:
+    build:
+      context: .
+      target: app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &connection
+      PGHOST: db
+      PGUSER: pipeline_user
+      PGPASSWORD: ${PIPELINE_PASSWORD:?Set PIPELINE_PASSWORD}
+
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      target: tests
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *connection
+      RUN_DB_TESTS: "1"
+
+volumes:
+  pgdata:
